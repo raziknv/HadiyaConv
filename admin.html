@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>H8 Admin – Hadiya Convocation Ceremony</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --green: #0f5c4a; --green-dark: #0a4436; --gold: #c9a227; --bg: #f4f5f3;
+      --card: #fff; --text: #1f2a27; --muted: #66756f; --border: #e1e4df; --error: #b3261e;
+      --chip: #e8f1ee;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, "Noto Sans Malayalam", system-ui, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 14px; }
+    button, input, select { font: inherit; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login { max-width: 380px; margin: 10vh auto; background: var(--card); border-radius: 14px;
+      padding: 32px 28px; box-shadow: 0 6px 28px rgba(0,0,0,.08); }
+    .login h1 { margin: 0 0 4px; font-size: 1.3rem; color: var(--green); }
+    .login p { margin: 0 0 20px; color: var(--muted); }
+    .login label { display: block; font-weight: 600; margin: 14px 0 6px; }
+    .login input { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 9px; }
+    .login input:focus { outline: none; border-color: var(--green); }
+    .btn { padding: 10px 16px; border-radius: 9px; border: 1.5px solid var(--green); cursor: pointer;
+      font-weight: 600; background: var(--green); color: #fff; white-space: nowrap; }
+    .btn:hover { background: var(--green-dark); }
+    .btn.ghost { background: #fff; color: var(--green); }
+    .btn.ghost:hover { background: var(--chip); }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    .login .btn { width: 100%; margin-top: 22px; padding: 12px; }
+    .error { color: var(--error); margin-top: 12px; min-height: 1.2em; font-weight: 500; }
+
+    /* Dashboard */
+    header { background: var(--green); color: #fff; border-bottom: 4px solid var(--gold); }
+    .bar { max-width: 1280px; margin: 0 auto; padding: 16px 20px; display: flex; align-items: center; gap: 16px; }
+    .bar h1 { margin: 0; font-size: 1.15rem; font-family: "Noto Sans Malayalam", Inter, sans-serif; }
+    .bar .sub { opacity: .8; font-size: .85rem; }
+    .bar .spacer { flex: 1; }
+    .bar .who { opacity: .85; font-size: .85rem; }
+    .bar .btn { background: transparent; border-color: rgba(255,255,255,.6); }
+    .bar .btn:hover { background: rgba(255,255,255,.12); }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .stat { background: var(--card); border-radius: 12px; padding: 16px 18px; border: 1px solid var(--border); }
+    .stat .k { color: var(--muted); font-size: .8rem; font-weight: 500; text-transform: uppercase; letter-spacing: .03em; }
+    .stat .v { font-size: 1.8rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    @media (max-width: 860px) { .panels { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 16px 18px; }
+    .panel h2 { margin: 0 0 12px; font-size: .95rem; }
+    .breakdown { max-height: 260px; overflow: auto; }
+    .brow { display: grid; grid-template-columns: minmax(0, 1fr) 120px 40px; gap: 10px; align-items: center;
+      padding: 5px 4px; cursor: pointer; border-radius: 6px; }
+    .brow:hover { background: var(--chip); }
+    .brow.active { background: var(--chip); font-weight: 600; }
+    .brow .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Noto Sans Malayalam", Inter, sans-serif; }
+    .brow .name small { color: var(--muted); font-weight: 400; }
+    .meter { height: 8px; background: #edf0ee; border-radius: 4px; overflow: hidden; }
+    .meter i { display: block; height: 100%; background: var(--green); border-radius: 4px; }
+    .brow .n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .empty { color: var(--muted); padding: 8px 4px; }
+
+    .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 20px 0 12px; }
+    .tools input, .tools select { padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 9px; background: #fff; }
+    .tools input { flex: 1; min-width: 220px; }
+    .tools select { max-width: 240px; }
+    .tools .count { color: var(--muted); margin-left: auto; }
+
+    .tablewrap { background: var(--card); border-radius: 12px; border: 1px solid var(--border); overflow: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #fafbfa; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted);
+      position: sticky; top: 0; cursor: pointer; user-select: none; white-space: nowrap; }
+    th.sorted::after { content: " ▾"; }
+    th.sorted.asc::after { content: " ▴"; }
+    td { font-family: "Noto Sans Malayalam", Inter, sans-serif; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    tr:hover td { background: #fbfcfb; }
+    td a { color: var(--green); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    .del { background: none; border: none; color: var(--error); cursor: pointer; padding: 2px 6px; border-radius: 6px; font-weight: 600; }
+    .del:hover { background: #fdecea; }
+    .loading { padding: 40px; text-align: center; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <!-- Login -->
+  <section class="login hidden" id="loginView">
+    <h1>H8 Admin</h1>
+    <p>Hadiya Convocation Ceremony – registrations</p>
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input type="email" id="email" autocomplete="username" required />
+      <label for="password">Password</label>
+      <input type="password" id="password" autocomplete="current-password" required />
+      <button class="btn" id="loginBtn" type="submit">Sign in</button>
+      <div class="error" id="loginErr"></div>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
+  <section class="hidden" id="dashView">
+    <header>
+      <div class="bar">
+        <div>
+          <h1>ഹാദിയ കോൺവൊക്കേഷൻ സെറിമണി</h1>
+          <div class="sub">Registrations dashboard</div>
+        </div>
+        <div class="spacer"></div>
+        <span class="who" id="who"></span>
+        <button class="btn" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="stats">
+        <div class="stat"><div class="k">Total registrations</div><div class="v" id="sTotal">–</div></div>
+        <div class="stat"><div class="k">Today</div><div class="v" id="sToday">–</div></div>
+        <div class="stat"><div class="k">Regions</div><div class="v" id="sRegions">–</div></div>
+        <div class="stat"><div class="k">Class rooms with registrations</div><div class="v" id="sClasses">–</div></div>
+      </div>
+
+      <div class="panels">
+        <div class="panel"><h2>By region</h2><div class="breakdown" id="byRegion"></div></div>
+        <div class="panel"><h2>By class room</h2><div class="breakdown" id="byClass"></div></div>
+      </div>
+
+      <div class="tools">
+        <input type="search" id="q" placeholder="Search Hadiya no., name, husband, phone…" />
+        <select id="fRegion"><option value="">All regions</option></select>
+        <select id="fClass"><option value="">All class rooms</option></select>
+        <button class="btn ghost" id="refreshBtn">Refresh</button>
+        <button class="btn" id="csvBtn">Download CSV</button>
+        <span class="count" id="count"></span>
+      </div>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-k="idx">#</th>
+              <th data-k="hadiya_number">Hadiya No.</th>
+              <th data-k="name">Name</th>
+              <th data-k="husband_name">Husband's name</th>
+              <th data-k="phone">Phone</th>
+              <th data-k="whatsapp">WhatsApp</th>
+              <th data-k="region">Region</th>
+              <th data-k="class_room">Class room</th>
+              <th data-k="class_code">Class code</th>
+              <th data-k="created_at" class="sorted">Registered</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"><tr><td colspan="11" class="loading">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </main>
+  </section>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const db = supabase.createClient(H8_CONFIG.SUPABASE_URL, H8_CONFIG.SUPABASE_ANON_KEY);
+    const $ = id => document.getElementById(id);
+
+    let all = [];          // all registrations (flattened)
+    let classes = [];      // all classes
+    let sortKey = "created_at", sortAsc = false;
+
+    // ---------- Auth ----------
+    async function start() {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) return showLogin();
+      const { data: isAdmin, error } = await db.rpc("h8_is_admin");
+      if (error || !isAdmin) {
+        await db.auth.signOut();
+        return showLogin("This account is not an H8 admin.");
+      }
+      $("who").textContent = session.user.email;
+      $("loginView").classList.add("hidden");
+      $("dashView").classList.remove("hidden");
+      loadData();
+    }
+
+    function showLogin(err = "") {
+      $("dashView").classList.add("hidden");
+      $("loginView").classList.remove("hidden");
+      $("loginErr").textContent = err;
+    }
+
+    $("loginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      $("loginBtn").disabled = true; $("loginErr").textContent = "";
+      const { error } = await db.auth.signInWithPassword({
+        email: $("email").value.trim(), password: $("password").value,
+      });
+      $("loginBtn").disabled = false;
+      if (error) { $("loginErr").textContent = "Wrong email or password."; return; }
+      $("password").value = "";
+      start();
+    });
+
+    $("logoutBtn").addEventListener("click", async () => { await db.auth.signOut(); showLogin(); });
+
+    // ---------- Data ----------
+    async function fetchAll(table, select, order) {
+      const out = [], size = 1000;
+      for (let from = 0; ; from += size) {
+        let q = db.from(table).select(select).range(from, from + size - 1);
+        if (order) q = q.order(order);
+        const { data, error } = await q;
+        if (error) throw error;
+        out.push(...data);
+        if (data.length < size) return out;
+      }
+    }
+
+    async function loadData() {
+      $("rows").innerHTML = '<tr><td colspan="11" class="loading">Loading…</td></tr>';
+      try {
+        const [regs, cls] = await Promise.all([
+          fetchAll("h8_registrations",
+            "id, hadiya_number, name, husband_name, phone, whatsapp, class_code, created_at, h8_classes(class_room, region)",
+            "created_at"),
+          fetchAll("h8_classes", "class_code, class_room, region, sort_order", "sort_order"),
+        ]);
+        classes = cls;
+        all = regs.map(r => ({
+          ...r,
+          class_room: r.h8_classes?.class_room || "",
+          region: r.h8_classes?.region || "",
+        }));
+        all.sort((a, b) => a.created_at.localeCompare(b.created_at));
+        all.forEach((r, i) => r.idx = i + 1);
+        fillFilters();
+        render();
+      } catch (err) {
+        console.error(err);
+        $("rows").innerHTML = '<tr><td colspan="11" class="loading">Could not load data. Try Refresh or sign in again.</td></tr>';
+      }
+    }
+
+    function fillFilters() {
+      const keepR = $("fRegion").value, keepC = $("fClass").value;
+      const regions = [...new Set(classes.map(c => c.region))].sort();
+      $("fRegion").replaceChildren(opt("", "All regions"), ...regions.map(r => opt(r, r)));
+      $("fRegion").value = regions.includes(keepR) ? keepR : "";
+      fillClassFilter(keepC);
+    }
+
+    function fillClassFilter(keep = "") {
+      const r = $("fRegion").value;
+      const list = classes.filter(c => !r || c.region === r);
+      $("fClass").replaceChildren(opt("", "All class rooms"),
+        ...list.map(c => opt(c.class_code, `${c.class_room} (${c.class_code})`)));
+      $("fClass").value = list.some(c => c.class_code === keep) ? keep : "";
+    }
+
+    function opt(v, t) { const o = document.createElement("option"); o.value = v; o.textContent = t; return o; }
+
+    // ---------- Filtering / rendering ----------
+    function filtered() {
+      const q = $("q").value.trim().toLowerCase();
+      const r = $("fRegion").value, c = $("fClass").value;
+      let list = all.filter(x =>
+        (!r || x.region === r) &&
+        (!c || x.class_code === c) &&
+        (!q || [x.hadiya_number, x.name, x.husband_name, x.phone, x.whatsapp, x.class_room, x.class_code]
+                .some(v => (v || "").toLowerCase().includes(q))));
+      list.sort((a, b) => {
+        const A = a[sortKey], B = b[sortKey];
+        const cmp = typeof A === "number" ? A - B
+          : String(A ?? "").localeCompare(String(B ?? ""), undefined, { numeric: true });
+        return sortAsc ? cmp : -cmp;
+      });
+      return list;
+    }
+
+    const fmtDate = s => new Date(s).toLocaleString("en-GB", {
+      day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+    function render() {
+      const list = filtered();
+
+      // Stats (for current region/class filter, ignoring search)
+      const r = $("fRegion").value, c = $("fClass").value;
+      const scope = all.filter(x => (!r || x.region === r) && (!c || x.class_code === c));
+      const today = new Date().toDateString();
+      $("sTotal").textContent = scope.length;
+      $("sToday").textContent = scope.filter(x => new Date(x.created_at).toDateString() === today).length;
+      $("sRegions").textContent = new Set(scope.map(x => x.region)).size;
+      $("sClasses").textContent = new Set(scope.map(x => x.class_code)).size;
+
+      // Breakdowns
+      breakdown($("byRegion"), countBy(all, x => x.region), k => k, r, k => {
+        $("fRegion").value = $("fRegion").value === k ? "" : k; fillClassFilter(); render();
+      });
+      const classScope = all.filter(x => !r || x.region === r);
+      const nameOf = Object.fromEntries(classes.map(x => [x.class_code, x]));
+      breakdown($("byClass"), countBy(classScope, x => x.class_code),
+        k => `${nameOf[k]?.class_room || k} <small>${esc(k)}</small>`, c, k => {
+          $("fClass").value = $("fClass").value === k ? "" : k; render();
+        }, true);
+
+      // Table
+      $("count").textContent = `${list.length} shown`;
+      document.querySelectorAll("th[data-k]").forEach(th => {
+        th.classList.toggle("sorted", th.dataset.k === sortKey);
+        th.classList.toggle("asc", th.dataset.k === sortKey && sortAsc);
+      });
+      if (!list.length) {
+        $("rows").innerHTML = '<tr><td colspan="11" class="loading">No registrations found.</td></tr>';
+        return;
+      }
+      $("rows").innerHTML = list.map(x => `
+        <tr>
+          <td class="num">${x.idx}</td>
+          <td class="num"><b>${esc(x.hadiya_number)}</b></td>
+          <td>${esc(x.name)}</td>
+          <td>${esc(x.husband_name)}</td>
+          <td class="num"><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></td>
+          <td class="num"><a href="https://wa.me/${esc(x.whatsapp.replace("+", ""))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a></td>
+          <td>${esc(x.region)}</td>
+          <td>${esc(x.class_room)}</td>
+          <td class="num">${esc(x.class_code)}</td>
+          <td class="num">${fmtDate(x.created_at)}</td>
+          <td><button class="del" data-id="${x.id}" title="Delete">Delete</button></td>
+        </tr>`).join("");
+    }
+
+    function countBy(list, fn) {
+      const m = new Map();
+      list.forEach(x => m.set(fn(x), (m.get(fn(x)) || 0) + 1));
+      return [...m.entries()].sort((a, b) => b[1] - a[1]);
+    }
+
+    function breakdown(el, entries, label, active, onClick, labelIsHtml = false) {
+      if (!entries.length) { el.innerHTML = '<div class="empty">No registrations yet.</div>'; return; }
+      const max = entries[0][1];
+      el.replaceChildren(...entries.map(([k, n]) => {
+        const row = document.createElement("div");
+        row.className = "brow" + (k === active ? " active" : "");
+        row.innerHTML = `<div class="name">${labelIsHtml ? label(k) : esc(label(k))}</div>
+          <div class="meter"><i style="width:${Math.max(4, n / max * 100)}%"></i></div>
+          <div class="n">${n}</div>`;
+        row.title = "Click to filter";
+        row.addEventListener("click", () => onClick(k));
+        return row;
+      }));
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    // ---------- Events ----------
+    $("q").addEventListener("input", render);
+    $("fRegion").addEventListener("change", () => { fillClassFilter(); render(); });
+    $("fClass").addEventListener("change", render);
+    $("refreshBtn").addEventListener("click", loadData);
+
+    document.querySelectorAll("th[data-k]").forEach(th => th.addEventListener("click", () => {
+      const k = th.dataset.k;
+      if (sortKey === k) sortAsc = !sortAsc; else { sortKey = k; sortAsc = true; }
+      render();
+    }));
+
+    $("rows").addEventListener("click", async e => {
+      const b = e.target.closest(".del");
+      if (!b) return;
+      const row = all.find(x => x.id === b.dataset.id);
+      if (!confirm(`Delete registration of ${row.name} (Hadiya No. ${row.hadiya_number})?\nThis cannot be undone.`)) return;
+      b.disabled = true;
+      const { error } = await db.from("h8_registrations").delete().eq("id", row.id);
+      if (error) { alert("Could not delete: " + error.message); b.disabled = false; return; }
+      all = all.filter(x => x.id !== row.id);
+      render();
+    });
+
+    // ---------- CSV export (opens correctly in Excel, incl. Malayalam) ----------
+    $("csvBtn").addEventListener("click", () => {
+      const list = filtered();
+      const cols = [
+        ["#", "idx"], ["Hadiya No.", "hadiya_number"], ["Name", "name"], ["Husband's name", "husband_name"],
+        ["Phone", "phone"], ["WhatsApp", "whatsapp"], ["Region", "region"], ["Class room", "class_room"],
+        ["Class code", "class_code"], ["Registered", "created_at"],
+      ];
+      const cell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [cols.map(c => cell(c[0])).join(",")];
+      list.forEach(x => lines.push(cols.map(([, k]) =>
+        cell(k === "created_at" ? fmtDate(x[k]) : (k === "phone" || k === "whatsapp" ? "\t" + x[k] : x[k]))).join(",")));
+      const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      const parts = ["h8_registrations", $("fRegion").value, $("fClass").value].filter(Boolean);
+      a.href = URL.createObjectURL(blob);
+      a.download = parts.join("_").replace(/[^\wഀ-ൿ-]+/g, "_") + ".csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    start();
+  </script>
+</body>
+</html>
