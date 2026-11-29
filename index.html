@@ -58,6 +58,27 @@
     .summary div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
     .summary span:first-child { color: var(--muted); }
     .success button { background: transparent; color: var(--green); border: 1.5px solid var(--green); }
+
+    /* Companions */
+    .yesno { display: flex; gap: 10px; }
+    .yesno label { flex: 1; margin: 0; cursor: pointer; }
+    .yesno input { position: absolute; opacity: 0; pointer-events: none; }
+    .yesno span { display: block; text-align: center; padding: 11px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-weight: 600; transition: all .15s; }
+    .yesno input:checked + span { background: var(--green); border-color: var(--green); color: #fff; }
+    .yesno input:focus-visible + span { box-shadow: 0 0 0 3px rgba(15,92,74,.25); }
+    .yesno.invalid span { border-color: var(--error); }
+    .companions { display: none; margin-top: 4px; padding: 4px 16px 16px; background: #f6f8f7; border-radius: 12px; }
+    .companions.open { display: block; }
+    .rels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 380px) { .rels { grid-template-columns: 1fr; } }
+    .rels label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 10px; background: #fff;
+      border: 1.5px solid var(--border); border-radius: 9px; font-weight: 400; cursor: pointer; font-size: .95rem; }
+    .rels label:has(input:checked) { border-color: var(--green); background: #e8f1ee; font-weight: 600; }
+    .rels input { width: 18px; height: 18px; accent-color: var(--green); flex-shrink: 0; }
+    .rels.invalid label { border-color: var(--error); }
+    input[type="number"] { width: 140px; padding: 12px 14px; font: inherit; font-size: 1rem;
+      border: 1.5px solid var(--border); border-radius: 10px; background: #fff; }
   </style>
 </head>
 <body>
@@ -116,6 +137,29 @@
         <div class="err"></div>
       </div>
 
+      <div class="field">
+        <label>നിങ്ങളുടെ ഒപ്പം വരുന്ന ബന്ധുക്കൾ / സുഹൃത്തുക്കൾ ആരെങ്കിലുമുണ്ടോ? <span class="req">*</span></label>
+        <div class="yesno" id="hasCompanions">
+          <label><input type="radio" name="has_companions" value="yes" /><span>ഉണ്ട്</span></label>
+          <label><input type="radio" name="has_companions" value="no" /><span>ഇല്ല</span></label>
+        </div>
+        <div class="err"></div>
+      </div>
+
+      <div class="companions" id="companionBox">
+        <div class="field">
+          <label>റിലേഷൻഷിപ്പ് <span class="req">*</span></label>
+          <div class="rels" id="relations"></div>
+          <div class="hint">ഒന്നിൽ കൂടുതൽ തിരഞ്ഞെടുക്കാം</div>
+          <div class="err"></div>
+        </div>
+        <div class="field">
+          <label for="companion_count">എത്രപേർ? <span class="req">*</span></label>
+          <input type="number" id="companion_count" min="1" max="20" inputmode="numeric" />
+          <div class="err"></div>
+        </div>
+      </div>
+
       <button type="submit" id="submitBtn">രജിസ്റ്റർ ചെയ്യുക</button>
       <div class="msg" id="formMsg"></div>
     </form>
@@ -146,7 +190,30 @@
       sending: "സമർപ്പിക്കുന്നു...",
       submit: "രജിസ്റ്റർ ചെയ്യുക",
       classCode: "ക്ലാസ്സ്‌ കോഡ്",
+      chooseYesNo: "ഉണ്ട് / ഇല്ല തിരഞ്ഞെടുക്കുക",
+      chooseRel: "കുറഞ്ഞത് ഒന്ന് തിരഞ്ഞെടുക്കുക",
+      badCount: "1 മുതൽ 20 വരെയുള്ള ഒരു സംഖ്യ നൽകുക",
+      countTooLow: "തിരഞ്ഞെടുത്ത റിലേഷൻഷിപ്പുകളുടെ എണ്ണത്തേക്കാൾ കുറവാകരുത്",
     };
+
+    // Relationship options (children / children-in-law intentionally excluded)
+    const RELATIONS = [
+      "ഭർത്താവ്",
+      "ഉമ്മ",
+      "ഉപ്പ",
+      "ഭർത്താവിന്റെ ഉമ്മ",
+      "ഭർത്താവിന്റെ ഉപ്പ",
+      "സഹോദരി",
+      "സഹോദരൻ",
+      "ഭർത്താവിന്റെ സഹോദരി",
+      "ഭർത്താവിന്റെ സഹോദരൻ",
+      "ഉമ്മൂമ്മ / വല്യുമ്മ",
+      "ഉപ്പൂപ്പ / വല്യുപ്പ",
+      "അമ്മായി / ഇളയുമ്മ / മൂത്തുമ്മ",
+      "അമ്മാവൻ / എളാപ്പ / മൂത്താപ്പ",
+      "മറ്റ് ബന്ധുക്കൾ",
+      "സുഹൃത്ത്",
+    ];
 
     let classes = [];
     const form = $("regForm"), btn = $("submitBtn"), msg = $("formMsg");
@@ -207,6 +274,35 @@
     form.querySelectorAll("input[type=text], input[type=tel]").forEach(i =>
       i.addEventListener("input", () => setErr(i, "")));
 
+    // ---------- Companions ----------
+    const relBox = $("relations"), countIn = $("companion_count"), compBox = $("companionBox");
+    const yesNo = $("hasCompanions");
+    relBox.replaceChildren(...RELATIONS.map(r => {
+      const l = document.createElement("label");
+      const c = document.createElement("input");
+      c.type = "checkbox"; c.value = r;
+      l.append(c, document.createTextNode(r));
+      return l;
+    }));
+    const hasComp = () => (form.querySelector('input[name="has_companions"]:checked') || {}).value || "";
+    const selectedRels = () => [...relBox.querySelectorAll("input:checked")].map(c => c.value);
+
+    function setGroupErr(group, text) {
+      group.closest(".field").querySelector(".err").textContent = text || "";
+      group.classList.toggle("invalid", !!text);
+    }
+    yesNo.addEventListener("change", () => {
+      setGroupErr(yesNo, "");
+      compBox.classList.toggle("open", hasComp() === "yes");
+    });
+    relBox.addEventListener("change", () => {
+      setGroupErr(relBox, "");
+      const n = selectedRels().length;
+      if (n && (!countIn.value || +countIn.value < n)) countIn.value = n;
+      setErr(countIn, "");
+    });
+    countIn.addEventListener("input", () => setErr(countIn, ""));
+
     const cleanPhone = v => v.replace(/[\s\-()]/g, "");
     const phoneOk = v => /^\+?[0-9]{8,15}$/.test(v);
 
@@ -236,6 +332,24 @@
       check(whatsapp, data.whatsapp, true);
       check(regionSel, regionSel.value);
       if (regionSel.value) check(classSel, data.class_code);
+
+      const yn = hasComp();
+      if (!yn) { setGroupErr(yesNo, T.chooseYesNo); if (!first) first = yesNo.querySelector("input"); }
+      data.has_companions = yn === "yes";
+      data.companion_relations = [];
+      data.companion_count = 0;
+      if (yn === "yes") {
+        const rels = selectedRels();
+        const n = Number(countIn.value);
+        if (!rels.length) { setGroupErr(relBox, T.chooseRel); if (!first) first = relBox.querySelector("input"); }
+        let cErr = "";
+        if (!countIn.value.trim() || !Number.isInteger(n) || n < 1 || n > 20) cErr = T.badCount;
+        else if (n < rels.length) cErr = T.countTooLow;
+        setErr(countIn, cErr);
+        if (cErr && !first) first = countIn;
+        data.companion_relations = rels;
+        data.companion_count = n;
+      }
       if (first) { first.focus(); return; }
 
       btn.disabled = true; btn.textContent = T.sending;
@@ -254,6 +368,8 @@
         ["പേര്", data.name],
         ["റീജിയൻ", cls?.region],
         ["ക്ലാസ്സ്‌ റൂം", cls?.class_room],
+        ["ഒപ്പം വരുന്നവർ", data.has_companions
+          ? `${data.companion_count} (${data.companion_relations.join(", ")})` : "ഇല്ല"],
       ];
       $("summary").replaceChildren(...rows.map(([k, v]) => {
         const d = document.createElement("div");
@@ -270,6 +386,7 @@
       form.reset(); whatsapp.readOnly = false;
       form.querySelectorAll(".err").forEach(e => e.textContent = "");
       form.querySelectorAll(".invalid").forEach(e => e.classList.remove("invalid"));
+      compBox.classList.remove("open");
       fillClasses();
       if (regionSel.options.length === 2) { regionSel.selectedIndex = 1; fillClasses(); }
       form.style.display = "block"; $("notice").style.display = "block";
