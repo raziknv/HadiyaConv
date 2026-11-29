@@ -76,7 +76,7 @@
     .tools .count { color: var(--muted); margin-left: auto; }
 
     .tablewrap { background: var(--card); border-radius: 12px; border: 1px solid var(--border); overflow: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    table { width: 100%; border-collapse: collapse; min-width: 1260px; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
     th { background: #fafbfa; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted);
       position: sticky; top: 0; cursor: pointer; user-select: none; white-space: nowrap; }
@@ -126,6 +126,9 @@
       <div class="stats">
         <div class="stat"><div class="k">Total registrations</div><div class="v" id="sTotal">–</div></div>
         <div class="stat"><div class="k">Today</div><div class="v" id="sToday">–</div></div>
+        <div class="stat"><div class="k">Certificate eligible</div><div class="v" id="sCert">–</div></div>
+        <div class="stat"><div class="k">Companions</div><div class="v" id="sComp">–</div></div>
+        <div class="stat"><div class="k">Total people expected</div><div class="v" id="sPeople">–</div></div>
         <div class="stat"><div class="k">Regions</div><div class="v" id="sRegions">–</div></div>
         <div class="stat"><div class="k">Class rooms with registrations</div><div class="v" id="sClasses">–</div></div>
       </div>
@@ -157,11 +160,14 @@
               <th data-k="region">Region</th>
               <th data-k="class_room">Class room</th>
               <th data-k="class_code">Class code</th>
+              <th data-k="cert_text">Certificate</th>
+              <th data-k="companion_count">Companions</th>
+              <th data-k="relations_text">Relationship</th>
               <th data-k="created_at" class="sorted">Registered</th>
               <th></th>
             </tr>
           </thead>
-          <tbody id="rows"><tr><td colspan="11" class="loading">Loading…</td></tr></tbody>
+          <tbody id="rows"><tr><td colspan="14" class="loading">Loading…</td></tr></tbody>
         </table>
       </div>
     </main>
@@ -226,11 +232,11 @@
     }
 
     async function loadData() {
-      $("rows").innerHTML = '<tr><td colspan="11" class="loading">Loading…</td></tr>';
+      $("rows").innerHTML = '<tr><td colspan="14" class="loading">Loading…</td></tr>';
       try {
         const [regs, cls] = await Promise.all([
           fetchAll("h8_registrations",
-            "id, hadiya_number, name, husband_name, phone, whatsapp, class_code, created_at, h8_classes(class_room, region)",
+            "id, hadiya_number, name, husband_name, phone, whatsapp, class_code, certificate_eligible, has_companions, companion_relations, companion_count, created_at, h8_classes(class_room, region)",
             "created_at"),
           fetchAll("h8_classes", "class_code, class_room, region, sort_order", "sort_order"),
         ]);
@@ -239,6 +245,9 @@
           ...r,
           class_room: r.h8_classes?.class_room || "",
           region: r.h8_classes?.region || "",
+          companion_count: r.has_companions ? (r.companion_count || 0) : 0,
+          relations_text: (r.companion_relations || []).join(", "),
+          cert_text: r.certificate_eligible ? "Yes" : "No",
         }));
         all.sort((a, b) => a.created_at.localeCompare(b.created_at));
         all.forEach((r, i) => r.idx = i + 1);
@@ -246,7 +255,7 @@
         render();
       } catch (err) {
         console.error(err);
-        $("rows").innerHTML = '<tr><td colspan="11" class="loading">Could not load data. Try Refresh or sign in again.</td></tr>';
+        $("rows").innerHTML = '<tr><td colspan="14" class="loading">Could not load data. Try Refresh or sign in again.</td></tr>';
       }
     }
 
@@ -275,7 +284,7 @@
       let list = all.filter(x =>
         (!r || x.region === r) &&
         (!c || x.class_code === c) &&
-        (!q || [x.hadiya_number, x.name, x.husband_name, x.phone, x.whatsapp, x.class_room, x.class_code]
+        (!q || [x.hadiya_number, x.name, x.husband_name, x.phone, x.whatsapp, x.class_room, x.class_code, x.relations_text]
                 .some(v => (v || "").toLowerCase().includes(q))));
       list.sort((a, b) => {
         const A = a[sortKey], B = b[sortKey];
@@ -298,6 +307,10 @@
       const today = new Date().toDateString();
       $("sTotal").textContent = scope.length;
       $("sToday").textContent = scope.filter(x => new Date(x.created_at).toDateString() === today).length;
+      const comp = scope.reduce((s, x) => s + x.companion_count, 0);
+      $("sComp").textContent = comp;
+      $("sCert").textContent = scope.filter(x => x.certificate_eligible).length;
+      $("sPeople").textContent = scope.length + comp;
       $("sRegions").textContent = new Set(scope.map(x => x.region)).size;
       $("sClasses").textContent = new Set(scope.map(x => x.class_code)).size;
 
@@ -319,7 +332,7 @@
         th.classList.toggle("asc", th.dataset.k === sortKey && sortAsc);
       });
       if (!list.length) {
-        $("rows").innerHTML = '<tr><td colspan="11" class="loading">No registrations found.</td></tr>';
+        $("rows").innerHTML = '<tr><td colspan="14" class="loading">No registrations found.</td></tr>';
         return;
       }
       $("rows").innerHTML = list.map(x => `
@@ -333,6 +346,9 @@
           <td>${esc(x.region)}</td>
           <td>${esc(x.class_room)}</td>
           <td class="num">${esc(x.class_code)}</td>
+          <td>${x.certificate_eligible ? '<b style="color:var(--green)">Yes</b>' : '<span style="color:var(--muted)">No</span>'}</td>
+          <td class="num">${x.companion_count ? "<b>" + x.companion_count + "</b>" : '<span style="color:var(--muted)">–</span>'}</td>
+          <td>${esc(x.relations_text)}</td>
           <td class="num">${fmtDate(x.created_at)}</td>
           <td><button class="del" data-id="${x.id}" title="Delete">Delete</button></td>
         </tr>`).join("");
@@ -394,12 +410,17 @@
       const cols = [
         ["#", "idx"], ["Hadiya No.", "hadiya_number"], ["Name", "name"], ["Husband's name", "husband_name"],
         ["Phone", "phone"], ["WhatsApp", "whatsapp"], ["Region", "region"], ["Class room", "class_room"],
-        ["Class code", "class_code"], ["Registered", "created_at"],
+        ["Class code", "class_code"], ["Certificate eligible", "cert_text"], ["Companions coming", "has_companions"],
+        ["No. of companions", "companion_count"], ["Relationship", "relations_text"],
+        ["Total people (incl. registrant)", "total_people"], ["Registered", "created_at"],
       ];
       const cell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const lines = [cols.map(c => cell(c[0])).join(",")];
       list.forEach(x => lines.push(cols.map(([, k]) =>
-        cell(k === "created_at" ? fmtDate(x[k]) : (k === "phone" || k === "whatsapp" ? "\t" + x[k] : x[k]))).join(",")));
+        cell(k === "created_at" ? fmtDate(x[k])
+          : k === "has_companions" ? (x[k] ? "Yes" : "No")
+          : k === "total_people" ? 1 + x.companion_count
+          : (k === "phone" || k === "whatsapp") ? "\t" + x[k] : x[k])).join(",")));
       const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
       const a = document.createElement("a");
       const parts = ["h8_registrations", $("fRegion").value, $("fClass").value].filter(Boolean);
