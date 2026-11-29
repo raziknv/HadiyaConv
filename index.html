@@ -68,6 +68,8 @@
     .yesno input:checked + span { background: var(--green); border-color: var(--green); color: #fff; }
     .yesno input:focus-visible + span { box-shadow: 0 0 0 3px rgba(15,92,74,.25); }
     .yesno.invalid span { border-color: var(--error); }
+    .reveal { display: none; }
+    .reveal.open { display: block; }
     .companions { display: none; margin-top: 4px; padding: 4px 16px 16px; background: #f6f8f7; border-radius: 12px; }
     .companions.open { display: block; }
     .rels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -138,6 +140,16 @@
       </div>
 
       <div class="field">
+        <label>സർട്ടിഫിക്കറ്റിനു അർഹയാണോ? <span class="req">*</span></label>
+        <div class="yesno" id="certEligible">
+          <label><input type="radio" name="certificate_eligible" value="yes" /><span>അതെ</span></label>
+          <label><input type="radio" name="certificate_eligible" value="no" /><span>അല്ല</span></label>
+        </div>
+        <div class="err"></div>
+      </div>
+
+      <div class="reveal" id="certBox">
+      <div class="field">
         <label>നിങ്ങളുടെ ഒപ്പം വരുന്ന ബന്ധുക്കൾ / സുഹൃത്തുക്കൾ ആരെങ്കിലുമുണ്ടോ? <span class="req">*</span></label>
         <div class="yesno" id="hasCompanions">
           <label><input type="radio" name="has_companions" value="yes" /><span>ഉണ്ട്</span></label>
@@ -158,6 +170,7 @@
           <input type="number" id="companion_count" min="1" max="20" inputmode="numeric" />
           <div class="err"></div>
         </div>
+      </div>
       </div>
 
       <button type="submit" id="submitBtn">രജിസ്റ്റർ ചെയ്യുക</button>
@@ -191,6 +204,7 @@
       submit: "രജിസ്റ്റർ ചെയ്യുക",
       classCode: "ക്ലാസ്സ്‌ കോഡ്",
       chooseYesNo: "ഉണ്ട് / ഇല്ല തിരഞ്ഞെടുക്കുക",
+      chooseCert: "അതെ / അല്ല തിരഞ്ഞെടുക്കുക",
       chooseRel: "കുറഞ്ഞത് ഒന്ന് തിരഞ്ഞെടുക്കുക",
       badCount: "1 മുതൽ 20 വരെയുള്ള ഒരു സംഖ്യ നൽകുക",
       countTooLow: "തിരഞ്ഞെടുത്ത റിലേഷൻഷിപ്പുകളുടെ എണ്ണത്തേക്കാൾ കുറവാകരുത്",
@@ -198,12 +212,19 @@
 
     // Relationship options (children / children-in-law intentionally excluded)
     const RELATIONS = [
+      "ഭർത്താവ്",
       "ഉമ്മ",
+      "ഉപ്പ",
       "ഭർത്താവിന്റെ ഉമ്മ",
+      "ഭർത്താവിന്റെ ഉപ്പ",
       "സഹോദരി",
+      "സഹോദരൻ",
       "ഭർത്താവിന്റെ സഹോദരി",
+      "ഭർത്താവിന്റെ സഹോദരൻ",
       "ഉമ്മൂമ്മ / വല്യുമ്മ",
+      "ഉപ്പൂപ്പ / വല്യുപ്പ",
       "അമ്മായി / ഇളയുമ്മ / മൂത്തുമ്മ",
+      "അമ്മാവൻ / എളാപ്പ / മൂത്താപ്പ",
       "മറ്റ് ബന്ധുക്കൾ",
       "സുഹൃത്ത്",
     ];
@@ -277,6 +298,12 @@
       l.append(c, document.createTextNode(r));
       return l;
     }));
+    const certGroup = $("certEligible"), certBox = $("certBox");
+    const isCert = () => (form.querySelector('input[name="certificate_eligible"]:checked') || {}).value || "";
+    certGroup.addEventListener("change", () => {
+      setGroupErr(certGroup, "");
+      certBox.classList.toggle("open", isCert() === "yes");
+    });
     const hasComp = () => (form.querySelector('input[name="has_companions"]:checked') || {}).value || "";
     const selectedRels = () => [...relBox.querySelectorAll("input:checked")].map(c => c.value);
 
@@ -326,7 +353,11 @@
       check(regionSel, regionSel.value);
       if (regionSel.value) check(classSel, data.class_code);
 
-      const yn = hasComp();
+      const cert = isCert();
+      if (!cert) { setGroupErr(certGroup, T.chooseCert); if (!first) first = certGroup.querySelector("input"); }
+      data.certificate_eligible = cert === "yes";
+
+      const yn = cert === "yes" ? hasComp() : "no";
       if (!yn) { setGroupErr(yesNo, T.chooseYesNo); if (!first) first = yesNo.querySelector("input"); }
       data.has_companions = yn === "yes";
       data.companion_relations = [];
@@ -361,8 +392,9 @@
         ["പേര്", data.name],
         ["റീജിയൻ", cls?.region],
         ["ക്ലാസ്സ്‌ റൂം", cls?.class_room],
-        ["ഒപ്പം വരുന്നവർ", data.has_companions
-          ? `${data.companion_count} (${data.companion_relations.join(", ")})` : "ഇല്ല"],
+        ["സർട്ടിഫിക്കറ്റിനു അർഹ", data.certificate_eligible ? "അതെ" : "അല്ല"],
+        ...(data.certificate_eligible ? [["ഒപ്പം വരുന്നവർ", data.has_companions
+          ? `${data.companion_count} (${data.companion_relations.join(", ")})` : "ഇല്ല"]] : []),
       ];
       $("summary").replaceChildren(...rows.map(([k, v]) => {
         const d = document.createElement("div");
@@ -380,6 +412,7 @@
       form.querySelectorAll(".err").forEach(e => e.textContent = "");
       form.querySelectorAll(".invalid").forEach(e => e.classList.remove("invalid"));
       compBox.classList.remove("open");
+      certBox.classList.remove("open");
       fillClasses();
       if (regionSel.options.length === 2) { regionSel.selectedIndex = 1; fillClasses(); }
       form.style.display = "block"; $("notice").style.display = "block";
